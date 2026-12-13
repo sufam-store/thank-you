@@ -231,6 +231,15 @@ if(usp.get('ref')){
   var qtyFromUrl = parseInt(usp.get('qty'), 10) || 1;
   var paidQtyFromUrl = parseInt(usp.get('paid_qty'), 10) || 0;
   var freeQtyFromUrl = parseInt(usp.get('free_qty'), 10) || 0;
+  // إلا ما كانش shipping فـ URL، نحسبوه من total - price*qty
+  if (shippingFromUrl === 0 && usp.get('price')) {
+    var priceHint = parseFloat(usp.get('price')) || 0;
+    var qtyHint = paidQtyFromUrl || qtyFromUrl || 1;
+    if (priceHint > 0 && qtyHint > 0) {
+      var inferred = Math.round((totalFromUrl - (priceHint * qtyHint)) * 100) / 100;
+      if (inferred > 0 && inferred < 200) shippingFromUrl = inferred;
+    }
+  }
   var paidAmount = totalFromUrl - shippingFromUrl;
   var unitPrice = paidQtyFromUrl > 0 ? (paidAmount / paidQtyFromUrl) : (qtyFromUrl > 0 ? (paidAmount / qtyFromUrl) : 0);
   
@@ -322,9 +331,19 @@ if(freeQty > 0){
 }
 rows.push({ic:ICONS.qty, lb:'الكمية', vl:qtyHtml, isHtml:true});
 
-/* Shipping */
+/* Shipping with city context */
 if(shipping > 0){
-  rows.push({ic:ICONS.truck, lb:'التوصيل', vl:fmt(shipping)+' MAD', cls:'shipping'});
+  var shipHtml = fmt(shipping) + ' MAD';
+  var cityTag = '';
+  if(city){
+    var isCasa = city.indexOf('الدار البيضاء') !== -1 || city.indexOf('الدارالبيضاء') !== -1 || city.indexOf('كازا') !== -1 || city.toLowerCase().indexOf('casa') !== -1;
+    if(isCasa && (shipping === 20 || shipping === 20.00)){
+      cityTag = ' <span style="font-size:11px;color:#1e40af;font-weight:800;background:#dbeafe;padding:2px 7px;border-radius:6px;margin-right:4px;">الدار البيضاء</span>';
+    } else if(!isCasa && (shipping === 30 || shipping === 30.00)){
+      cityTag = ' <span style="font-size:11px;color:#1e40af;font-weight:800;background:#dbeafe;padding:2px 7px;border-radius:6px;margin-right:4px;">باقي المدن</span>';
+    }
+  }
+  rows.push({ic:ICONS.truck, lb:'التوصيل', vl:shipHtml + cityTag, cls:'shipping', isHtml:true});
 }
 
 var html='';
