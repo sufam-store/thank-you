@@ -283,6 +283,15 @@ var phone   = data.phone || '';
 var subtotal = Math.round(price * paidQty * 100) / 100;
 var total   = parseFloat(data.total) || Math.round((subtotal + shipping) * 100) / 100;
 
+// احتياطي: إلا الشحن = 0 و المجموع = مجموع المنتج و المدينة محددة → نحسب الشحن من المدينة
+if (shipping === 0 && city && Math.abs(total - subtotal) < 1) {
+  var cityLower = city.toLowerCase();
+  var isCasa = city.indexOf('الدار البيضاء') !== -1 || cityLower.indexOf('casa') !== -1 || city.indexOf('كازا') !== -1 || city.indexOf('الدارالبيضاء') !== -1;
+  shipping = isCasa ? 20 : 30;
+  total = Math.round((subtotal + shipping) * 100) / 100;
+  console.log('[SUFAM ThankYou] تم استنتاج الشحن:', city, '→', shipping, '| المجموع الجديد:', total);
+}
+
 /* امسح */
 deleteCookie('sufam_order');
 try{ localStorage.removeItem('sufam_order'); }catch(e){}
